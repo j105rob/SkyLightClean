@@ -1,0 +1,31 @@
+# Default timezone for event normalization
+timezone: "America/New_York"
+
+# Target Google Calendar ID where events will be published
+target_calendar_id: "your-target-calendar-id@group.calendar.google.com"
+
+# Time window for events (days)
+window_days_past: 7
+window_days_future: 90
+
+# Automatic sync interval in seconds (0 = disabled)
+sync_interval_seconds: 600
+
+# Calendar sources
+sources:
+  - id: "google_primary"
+    type: "google_calendar"
+    calendar_id: "primary"
+    display_name: "Primary Calendar"
+    enabled: true
+    prefix_summary: ""
+    tags: []
+
+  - id: "ics_example"
+    type: "ics"
+    url: "https://example.com/calendar.ics"
+    display_name: "Example ICS Feed"
+    enabled: true
+    prefix_summary: "[ICS] "
+    tags: ["external"]
+

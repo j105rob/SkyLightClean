@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}500 Server Error - Skylight Calendar Proxy{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="error-page">
+        <h1>500</h1>
+        <h2>Internal Server Error</h2>
+        <p>Something went wrong on our end. Please try again later.</p>
+        {% if error_detail %}
+        <div class="error-detail">
+            <small>{{ error_detail }}</small>
+        </div>
+        {% endif %}
+        <a href="/" class="btn btn-primary">Go to Dashboard</a>
+    </div>
+</div>
+
+<style>
+.error-page {
+    text-align: center;
+    padding: 3rem;
+}
+
+.error-page h1 {
+    font-size: 6rem;
+    color: #e74c3c;
+    margin: 0;
+}
+
+.error-page h2 {
+    color: #2c3e50;
+    margin: 1rem 0;
+}
+
+.error-page p {
+    color: #7f8c8d;
+    margin-bottom: 2rem;
+}
+
+.error-detail {
+    background-color: #fee;
+    border: 1px solid #e74c3c;
+    border-radius: 4px;
+    padding: 1rem;
+    margin: 1rem 0;
+    max-width: 600px;
+    margin-left: auto;
+    margin-right: auto;
+}
+</style>
+{% endblock %}
+

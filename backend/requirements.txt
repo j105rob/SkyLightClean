@@ -1,0 +1,38 @@
+# Web Framework
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+jinja2==3.1.2
+python-multipart==0.0.6
+
+# Google Calendar API
+google-api-python-client==2.108.0
+google-auth==2.25.2
+google-auth-httplib2==0.1.1
+
+# ICS Parsing
+icalendar==5.0.11
+python-dateutil==2.8.2
+
+# HTTP Client
+httpx==0.25.2
+
+# Data Validation
+pydantic==2.5.0
+pydantic-settings==2.1.0
+
+# Configuration
+python-dotenv==1.0.0
+pyyaml==6.0.1
+watchdog==3.0.0
+
+# Retry Logic
+tenacity==8.2.3
+
+# Timezone
+pytz==2023.3
+
+# Testing
+pytest==7.4.3
+pytest-asyncio==0.21.1
+pytest-mock==3.12.0
+

@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Edit' if source else 'Add' }} Source - Skylight Calendar Proxy{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="header">
+        <h2>{{ 'Edit' if source else 'Add' }} Calendar Source</h2>
+        <a href="/sources" class="btn btn-secondary">Back to Sources</a>
+    </div>
+    
+    {% if errors %}
+    <div class="alert alert-error">
+        <ul>
+            {% for error in errors %}
+            <li>{{ error }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+    
+    <form method="POST" action="{{ '/sources/' + source.id + '/edit' if source else '/sources' }}" class="source-form">
+        <div class="form-group">
+            <label for="id">Source ID *</label>
+            <input type="text" id="id" name="id" value="{{ source.id if source else '' }}" required 
+                   pattern="[a-zA-Z0-9_-]+" 
+                   {% if source %}readonly{% endif %}
+                   title="Alphanumeric characters, underscores, and hyphens only">
+            <small class="form-help">Unique identifier (alphanumeric, underscores, hyphens)</small>
+        </div>
+        
+        <div class="form-group">
+            <label for="type">Source Type *</label>
+            <select id="type" name="type" required onchange="toggleTypeFields()">
+                <option value="google_calendar" {{ 'selected' if source and source.type == 'google_calendar' else '' }}>Google Calendar</option>
+                <option value="ics" {{ 'selected' if source and source.type == 'ics' else '' }}>ICS Feed</option>
+            </select>
+        </div>
+        
+        <div class="form-group" id="google-calendar-fields" style="display: {{ 'block' if not source or source.type == 'google_calendar' else 'none' }};">
+            <label for="calendar_id">Calendar ID *</label>
+            <input type="text" id="calendar_id" name="calendar_id" 
+                   value="{{ source.calendar_id if source and source.calendar_id else '' }}"
+                   placeholder="primary or full calendar ID">
+            <small class="form-help">Use "primary" for your main calendar, or full calendar ID</small>
+        </div>
+        
+        <div class="form-group" id="ics-fields" style="display: {{ 'block' if source and source.type == 'ics' else 'none' }};">
+            <label for="url">ICS Feed URL *</label>
+            <input type="url" id="url" name="url" 
+                   value="{{ source.url if source and source.url else '' }}"
+                   placeholder="https://example.com/calendar.ics">
+            <small class="form-help">Public or private ICS feed URL</small>
+        </div>
+        
+        <div class="form-group">
+            <label for="display_name">Display Name *</label>
+            <input type="text" id="display_name" name="display_name" 
+                   value="{{ source.display_name if source else '' }}" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="prefix_summary">Summary Prefix</label>
+            <input type="text" id="prefix_summary" name="prefix_summary" 
+                   value="{{ source.prefix_summary if source else '' }}"
+                   placeholder="[LAX] ">
+            <small class="form-help">Prefix to prepend to event summaries (e.g., "[LAX] ")</small>
+        </div>
+        
+        <div class="form-group">
+            <label for="tags">Tags</label>
+            <input type="text" id="tags" name="tags" 
+                   value="{{ source.tags|join(', ') if source and source.tags else '' }}"
+                   placeholder="sports, kid1">
+            <small class="form-help">Comma-separated tags</small>
+        </div>
+        
+        <div class="form-group">
+            <label>
+                <input type="checkbox" name="enabled" value="true" 
+                       {{ 'checked' if not source or source.enabled else '' }}>
+                Enabled
+            </label>
+            <small class="form-help">Disabled sources are skipped during sync</small>
+        </div>
+        
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save</button>
+            <a href="/sources" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+
+<script>
+function toggleTypeFields() {
+    const type = document.getElementById('type').value;
+    const googleFields = document.getElementById('google-calendar-fields');
+    const icsFields = document.getElementById('ics-fields');
+    
+    if (type === 'google_calendar') {
+        googleFields.style.display = 'block';
+        icsFields.style.display = 'none';
+        document.getElementById('calendar_id').required = true;
+        document.getElementById('url').required = false;
+    } else {
+        googleFields.style.display = 'none';
+        icsFields.style.display = 'block';
+        document.getElementById('calendar_id').required = false;
+        document.getElementById('url').required = true;
+    }
+}
+</script>
+{% endblock %}
+

@@ -1,0 +1,422 @@
+openapi: 3.0.3
+info:
+  title: Skylight Calendar Proxy API
+  version: 1.0.0
+  description: REST API for managing calendar sources and sync operations
+
+servers:
+  - url: http://localhost:8000
+    description: Local development server
+
+paths:
+  /health:
+    get:
+      summary: Health check endpoint
+      operationId: getHealth
+      tags:
+        - Health
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: "ok"
+
+  /api/config:
+    get:
+      summary: Get current configuration
+      operationId: getConfig
+      tags:
+        - Configuration
+      responses:
+        '200':
+          description: Configuration retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfigResponse'
+
+  /api/sources:
+    get:
+      summary: List all calendar sources
+      operationId: listSources
+      tags:
+        - Sources
+      responses:
+        '200':
+          description: List of sources
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sources:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CalendarSource'
+
+    post:
+      summary: Create a new calendar source
+      operationId: createSource
+      tags:
+        - Sources
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CalendarSourceCreate'
+      responses:
+        '201':
+          description: Source created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalendarSource'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Source with this ID already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/sources/{source_id}:
+    get:
+      summary: Get a specific source
+      operationId: getSource
+      tags:
+        - Sources
+      parameters:
+        - name: source_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Source retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalendarSource'
+        '404':
+          description: Source not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    put:
+      summary: Update a calendar source
+      operationId: updateSource
+      tags:
+        - Sources
+      parameters:
+        - name: source_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CalendarSourceUpdate'
+      responses:
+        '200':
+          description: Source updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalendarSource'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Source not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    delete:
+      summary: Delete a calendar source
+      operationId: deleteSource
+      tags:
+        - Sources
+      parameters:
+        - name: source_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Source deleted successfully
+        '404':
+          description: Source not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/sync:
+    post:
+      summary: Trigger a manual sync
+      operationId: triggerSync
+      tags:
+        - Sync
+      responses:
+        '202':
+          description: Sync started
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Sync started"
+                  sync_id:
+                    type: string
+        '409':
+          description: Sync already in progress
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/status:
+    get:
+      summary: Get sync status
+      operationId: getStatus
+      tags:
+        - Status
+      responses:
+        '200':
+          description: Sync status retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncStatus'
+
+  /api/google/calendars:
+    get:
+      summary: List available Google Calendars
+      operationId: listGoogleCalendars
+      tags:
+        - Google
+      responses:
+        '200':
+          description: List of Google Calendars
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  calendars:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        summary:
+                          type: string
+                        description:
+                          type: string
+        '401':
+          description: Google authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+    CalendarSource:
+      type: object
+      required:
+        - id
+        - type
+        - display_name
+        - enabled
+      properties:
+        id:
+          type: string
+          description: Unique identifier for the source
+          example: "google_primary"
+        type:
+          type: string
+          enum:
+            - google_calendar
+            - ics
+          description: Source type
+        calendar_id:
+          type: string
+          description: Google Calendar ID (required for google_calendar type)
+          example: "primary"
+        url:
+          type: string
+          format: uri
+          description: ICS feed URL (required for ics type)
+          example: "https://teamsnap.com/ical/team/1234567/abcdef123456"
+        display_name:
+          type: string
+          description: Human-readable display name
+          example: "Primary Calendar"
+        enabled:
+          type: boolean
+          description: Whether this source is active
+          default: true
+        prefix_summary:
+          type: string
+          description: Prefix to prepend to event summaries
+          example: "[LAX] "
+          default: ""
+        tags:
+          type: array
+          items:
+            type: string
+          description: Tags to associate with events
+          example: ["sports", "kid1"]
+          default: []
+
+    CalendarSourceCreate:
+      type: object
+      required:
+        - id
+        - type
+        - display_name
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum:
+            - google_calendar
+            - ics
+        calendar_id:
+          type: string
+        url:
+          type: string
+          format: uri
+        display_name:
+          type: string
+        enabled:
+          type: boolean
+          default: true
+        prefix_summary:
+          type: string
+          default: ""
+        tags:
+          type: array
+          items:
+            type: string
+          default: []
+
+    CalendarSourceUpdate:
+      type: object
+      properties:
+        display_name:
+          type: string
+        enabled:
+          type: boolean
+        prefix_summary:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        calendar_id:
+          type: string
+        url:
+          type: string
+          format: uri
+
+    SyncStatus:
+      type: object
+      properties:
+        last_sync_time:
+          type: string
+          format: date-time
+          nullable: true
+          description: Timestamp of last completed sync
+        last_sync_success:
+          type: boolean
+          nullable: true
+          description: Whether last sync succeeded
+        last_sync_error:
+          type: string
+          nullable: true
+          description: Error message if last sync failed
+        sync_in_progress:
+          type: boolean
+          description: Whether a sync is currently running
+        events_read_total:
+          type: integer
+          nullable: true
+          description: Total events read from all sources
+        events_written_total:
+          type: integer
+          nullable: true
+          description: Total events written to target
+        source_statuses:
+          type: object
+          additionalProperties:
+            type: object
+            properties:
+              success:
+                type: boolean
+              events_read:
+                type: integer
+              error:
+                type: string
+                nullable: true
+          description: Per-source sync status
+
+    ConfigResponse:
+      type: object
+      properties:
+        timezone:
+          type: string
+          example: "America/New_York"
+        target_calendar_id:
+          type: string
+          example: "xxx@group.calendar.google.com"
+        window_days_past:
+          type: integer
+          example: 7
+        window_days_future:
+          type: integer
+          example: 90
+        sync_interval_seconds:
+          type: integer
+          example: 600
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          description: Error message
+        detail:
+          type: string
+          description: Additional error details
+          nullable: true
+

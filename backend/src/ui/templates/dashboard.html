@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Skylight Calendar Proxy{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="header">
+        <h2>Dashboard</h2>
+        <form method="POST" action="/api/sync" style="display: inline;">
+            <button type="submit" class="btn btn-primary" {% if sync_status.sync_in_progress %}disabled{% endif %}>
+                {% if sync_status.sync_in_progress %}
+                    Syncing...
+                {% else %}
+                    Sync Now
+                {% endif %}
+            </button>
+        </form>
+    </div>
+    
+    <!-- Configuration Summary -->
+    <section class="dashboard-section">
+        <h3>Configuration</h3>
+        <div class="config-grid">
+            <div class="config-item">
+                <label>Target Calendar</label>
+                <p><code>{{ config.target_calendar_id }}</code></p>
+            </div>
+            <div class="config-item">
+                <label>Default Timezone</label>
+                <p>{{ config.timezone }}</p>
+            </div>
+            <div class="config-item">
+                <label>Time Window</label>
+                <p>{{ config.window_days_past }} days past, {{ config.window_days_future }} days future</p>
+            </div>
+            <div class="config-item">
+                <label>Sync Interval</label>
+                <p>
+                    {% if config.sync_interval_seconds > 0 %}
+                        {{ config.sync_interval_seconds // 60 }} minutes
+                    {% else %}
+                        Disabled
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Sync Status -->
+    <section class="dashboard-section">
+        <h3>Sync Status</h3>
+        <div class="status-card">
+            {% if sync_status.sync_in_progress %}
+                <div class="status-indicator status-in-progress">
+                    <span class="spinner"></span> Sync in progress...
+                </div>
+            {% elif sync_status.last_sync_time %}
+                <div class="status-indicator status-{{ 'success' if sync_status.last_sync_success else 'error' }}">
+                    {% if sync_status.last_sync_success %}
+                        <span class="status-icon">✓</span> Last sync: {{ sync_status.last_sync_time.strftime('%Y-%m-%d %H:%M:%S') }}
+                    {% else %}
+                        <span class="status-icon">✗</span> Last sync failed: {{ sync_status.last_sync_time.strftime('%Y-%m-%d %H:%M:%S') }}
+                        {% if sync_status.last_sync_error %}
+                            <br><small class="error-detail">{{ sync_status.last_sync_error }}</small>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            {% else %}
+                <div class="status-indicator status-unknown">
+                    No sync performed yet
+                </div>
+            {% endif %}
+            
+            {% if sync_status.events_read_total is not none %}
+                <div class="status-metrics">
+                    <div class="metric">
+                        <label>Events Read</label>
+                        <span class="metric-value">{{ sync_status.events_read_total }}</span>
+                    </div>
+                    <div class="metric">
+                        <label>Events Written</label>
+                        <span class="metric-value">{{ sync_status.events_written_total or 0 }}</span>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </section>
+    
+    <!-- Sources List -->
+    <section class="dashboard-section">
+        <h3>Calendar Sources ({{ sources|length }})</h3>
+        {% if sources %}
+        <table class="sources-table">
+            <thead>
+                <tr>
+                    <th>Display Name</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th>Last Sync</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for source in sources %}
+                <tr>
+                    <td>
+                        <a href="/sources/{{ source.id }}/edit">{{ source.display_name }}</a>
+                    </td>
+                    <td>
+                        <span class="badge badge-{{ 'google' if source.type == 'google_calendar' else 'ics' }}">
+                            {{ 'Google Calendar' if source.type == 'google_calendar' else 'ICS Feed' }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if source.enabled %}
+                            <span class="badge badge-success">Enabled</span>
+                        {% else %}
+                            <span class="badge badge-disabled">Disabled</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if source_statuses and source.id in source_statuses %}
+                            {% set status = source_statuses[source.id] %}
+                            {% if status.success %}
+                                <span class="text-success">✓ {{ status.events_read }} events</span>
+                            {% else %}
+                                <span class="text-error">✗ Failed</span>
+                                {% if status.error %}
+                                    <br><small class="text-muted">{{ status.error[:50] }}...</small>
+                                {% endif %}
+                            {% endif %}
+                        {% else %}
+                            <span class="text-muted">-</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+            <p>No calendar sources configured.</p>
+            <a href="/sources/new" class="btn btn-primary">Add Your First Source</a>
+        </div>
+        {% endif %}
+    </section>
+</div>
+
+<style>
+.dashboard-section {
+    margin-bottom: 2rem;
+}
+
+.dashboard-section h3 {
+    color: #2c3e50;
+    margin-bottom: 1rem;
+    border-bottom: 2px solid #3498db;
+    padding-bottom: 0.5rem;
+}
+
+.config-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1rem;
+}
+
+.config-item {
+    padding: 1rem;
+    background-color: #f8f9fa;
+    border-radius: 4px;
+}
+
+.config-item label {
+    display: block;
+    font-weight: 600;
+    color: #7f8c8d;
+    font-size: 0.85rem;
+    margin-bottom: 0.5rem;
+}
+
+.config-item p {
+    margin: 0;
+    color: #2c3e50;
+}
+
+.status-card {
+    padding: 1.5rem;
+    background-color: #f8f9fa;
+    border-radius: 4px;
+    border-left: 4px solid #95a5a6;
+}
+
+.status-indicator {
+    font-size: 1.1rem;
+    margin-bottom: 1rem;
+}
+
+.status-success {
+    color: #27ae60;
+    border-left-color: #27ae60;
+}
+
+.status-error {
+    color: #e74c3c;
+    border-left-color: #e74c3c;
+}
+
+.status-in-progress {
+    color: #3498db;
+    border-left-color: #3498db;
+}
+
+.status-unknown {
+    color: #7f8c8d;
+}
+
+.status-icon {
+    font-weight: bold;
+    margin-right: 0.5rem;
+}
+
+.error-detail {
+    display: block;
+    margin-top: 0.5rem;
+    font-size: 0.9rem;
+}
+
+.status-metrics {
+    display: flex;
+    gap: 2rem;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid #ddd;
+}
+
+.metric {
+    display: flex;
+    flex-direction: column;
+}
+
+.metric label {
+    font-size: 0.85rem;
+    color: #7f8c8d;
+    margin-bottom: 0.25rem;
+}
+
+.metric-value {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #2c3e50;
+}
+
+.spinner {
+    display: inline-block;
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid #3498db;
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+    margin-right: 0.5rem;
+    vertical-align: middle;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+</style>
+{% endblock %}
+
