@@ -2,10 +2,16 @@
 
 **For Non-Technical Users** - Simple steps to add your calendars to the family Skylight calendar.
 
+Once the administrator has set up the service, family members can manage their calendars through the simple web interface - **no technical knowledge required**.
+
 ## What You Need
 
 - The **service account email** (provided by admin, looks like: `skylight-proxy@something.iam.gserviceaccount.com`)
 - The **web UI address** (usually: `http://localhost:8000` or an IP address)
+
+## Accessing the Web UI
+
+Open your browser to: **http://localhost:8000** (or the IP address provided by the admin)
 
 ## Step 1: Share Your Google Calendar
 

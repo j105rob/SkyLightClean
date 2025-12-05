@@ -22,9 +22,19 @@ SkyLightClean is a SkyLight Proxy calendar to help with calendar sync issues. It
    #    - Go to IAM & Admin → Service Accounts
    #    - Create service account (e.g., "skylight-proxy")
    #    - Download JSON key file
-   # 4. Create target calendar (e.g., "SkylightClean")
+   # 4. Create target calendar (e.g., "SkylightClean"):
+   #    - Sign in to Google Calendar (calendar.google.com) with your regular Google account
+   #      (NOT the service account - use your personal/admin Google account)
+   #    - Click "+" next to "Other calendars" → "Create new calendar"
+   #    - Name it (e.g., "SkylightClean") and create it
+   #    - Go to calendar Settings → "Integrate calendar" to get the Calendar ID
+   #    - Copy the Calendar ID (you'll need this for your .env file)
    # 5. Share target calendar with service account:
+   #    - In the calendar's "Settings and sharing" page
+   #    - Under "Share with specific people", click "Add people"
+   #    - Enter the service account email (from your JSON key file's "client_email" field)
    #    - Grant "Make changes to events" permission
+   #    - Click "Send"
    ```
 
 2. **Deploy the Service:**
@@ -67,61 +77,11 @@ See `scripts/README.md` for detailed usage.
 
 ---
 
-## For Family Members (Daily Usage)
+## For Family Members
+
+**👉 See [FAMILY_USER_GUIDE.md](FAMILY_USER_GUIDE.md) for complete instructions on managing your calendars.**
 
 Once the administrator has set up the service, family members can manage their calendars through the simple web interface - **no technical knowledge required**.
-
-### Accessing the Web UI
-
-Open your browser to: **http://localhost:8000** (or the IP address provided by the admin)
-
-### Adding Your Google Calendar
-
-1. **Share your calendar with the service account:**
-   - Open Google Calendar
-   - Find your calendar in the left sidebar
-   - Click the three dots next to your calendar name
-   - Select "Settings and sharing"
-   - Under "Share with specific people", click "Add people"
-   - Enter the service account email (provided by admin)
-   - Select "See all event details"
-   - Click "Send"
-
-2. **Add calendar to the proxy:**
-   - Go to http://localhost:8000/sources
-   - Click "Add Source"
-   - Select "Google Calendar" as the type
-   - Enter your calendar ID (usually "primary" for your main calendar, or ask admin for help)
-   - Enter a display name (e.g., "Mom's Calendar")
-   - Click "Save"
-
-### Adding an ICS Feed (TeamSnap, School, etc.)
-
-1. **Get the ICS feed URL:**
-   - Find the calendar subscription link (usually ends in `.ics`)
-   - Copy the full URL
-
-2. **Add to proxy:**
-   - Go to http://localhost:8000/sources
-   - Click "Add Source"
-   - Select "ICS Feed" as the type
-   - Paste the ICS URL
-   - Enter a display name (e.g., "U10 Lacrosse")
-   - Optionally add a prefix (e.g., "[LAX] ") to identify events
-   - Click "Save"
-
-### Managing Your Calendars
-
-- **View all sources**: Go to "Sources" page
-- **Edit a source**: Click "Edit" next to any source
-- **Enable/Disable**: Toggle the enabled checkbox to temporarily include/exclude a calendar
-- **Delete**: Click "Delete" to remove a calendar (you can always add it back)
-
-### Monitoring Sync Status
-
-- **Dashboard**: View overall sync status and recent activity
-- **Sync Now**: Click "Sync Now" button to trigger an immediate sync
-- **Source Status**: See which sources synced successfully and which had errors
 
 ---
 
